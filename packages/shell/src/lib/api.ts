@@ -546,7 +546,7 @@ export type EventSourceLike = new (url: string) => {
  * Listens to the daemon's event stream (`GET /api/open-artifacts.events`). Returns a
  * function that stops listening. The pages of this origin share one stream
  * (shared-events.ts), so they do not use up the browser's six connections to
- * the daemon; a given `EventSource`, or a browser without Web Locks, gets a
+ * the daemon; a given `EventSource`, or a browser without `BroadcastChannel`, gets a
  * stream of its own. Without `EventSource` it does nothing.
  */
 export function subscribeLibraryEvents(

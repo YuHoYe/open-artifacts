@@ -12,6 +12,7 @@
  *
  * Nothing here touches the DOM when imported, so the tests run it in Node.
  */
+import { browserEnv, sharedStream } from '../../lib/shared-events.ts';
 import type { ChangelogReader, PageApi, PageHost, PageUpdates, SettingsApi, SettingsCall, UpdateState, UpdateWord } from '@openartifactsai/library-page';
 import {
   artifactList,
@@ -144,18 +145,23 @@ export function daemonApi(
       },
     },
     events(onEvent, onError) {
-      if (typeof EventSource === 'undefined') return null;
-      const source = new EventSource(routeUrl(LIBRARY_ROUTES.events));
-      // Each event's data goes with it (a folder's share progress is read from it); one that is not JSON goes as nothing.
-      source.onmessage = (message: MessageEvent) => {
+      const deliver = (raw: unknown) => {
         let event: unknown;
         try {
-          event = typeof message.data === 'string' && message.data ? JSON.parse(message.data) : undefined;
+          event = typeof raw === 'string' && raw ? JSON.parse(raw) : undefined;
         } catch {
           event = undefined;
         }
         onEvent(event);
       };
+      const env = browserEnv();
+      if (env) {
+        return sharedStream(routeUrl(LIBRARY_ROUTES.events), env).listen(deliver, onError);
+      }
+      if (typeof EventSource === 'undefined') return null;
+      const source = new EventSource(routeUrl(LIBRARY_ROUTES.events));
+      // Each event's data goes with it (a folder's share progress is read from it); one that is not JSON goes as nothing.
+      source.onmessage = (message: MessageEvent) => deliver(message.data);
       source.onerror = () => onError();
       return () => source.close();
     },
